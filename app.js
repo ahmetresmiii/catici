@@ -26,7 +26,8 @@
     flame: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3c2 3.2 5.5 5.8 5.5 10a5.5 5.5 0 0 1-11 0c0-2.4 1.2-4.4 2.5-5.8.2 1.8 1.2 2.8 2 3.1-.4-2.6.2-5 1-7.3Z"/></svg>`,
     drum: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><ellipse cx="12" cy="9" rx="8" ry="3.5"/><path d="M4 9v6c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V9"/><path d="M7 12v6M12 12.5v6M17 12v6"/></svg>`,
     vinyl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 6.5a5.5 5.5 0 0 1 5.5 5.5"/></svg>`,
-    target: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>`
+    target: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>`,
+    guitar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 9.5 6-6"/><path d="m19 2 3 3"/><path d="M12.8 11.2c-1.8-.9-4.1-.4-5.4 1.3-1 1.3-.9 3.1-1.9 4.2-1.4 1.5-1.5 3.6-.1 4.9 1.3 1.3 3.4 1.2 4.8-.2 1.1-1 2.9-.9 4.2-1.9 1.7-1.3 2.2-3.6 1.3-5.4"/><circle cx="9.2" cy="15.8" r="1.2"/></svg>`
   };
 
   const GAMES = [
@@ -38,6 +39,15 @@
       hint: 'Fare / sürükle: hedefle · Tıkla / Boşluk: fırlat · Esc: çık',
       accent: 'brick',
       featured: true
+    },
+    {
+      id: 'ankara',
+      name: 'Ankara Gecesi',
+      kind: 'Simülasyon',
+      desc: 'Gitarcı olarak teras bara git, dönüşte çatıya çıkıp bacak aralarından süt atarak kuşları durdur.',
+      hint: 'Fare / A-D: hareket · Tıkla / Boşluk: süt at veya hızlan · Esc: çık',
+      accent: 'brick',
+      icon: 'guitar'
     },
     {
       id: 'pena',
@@ -235,7 +245,15 @@
     particles: [],
     feedbacks: [],
     laneFlash: [0, 0, 0, 0],
-    lastVideoIndex: -1
+    lastVideoIndex: -1,
+    ankara: {
+      phase: 'terrace',
+      vibe: 0,
+      climb: 0,
+      banner: '',
+      bannerTimer: 0,
+      walkCycle: 0
+    }
   };
 
   function resize() {
@@ -262,6 +280,14 @@
     dom.hudScore.textContent = `Skor: ${state.score}`;
     if (state.mode && state.mode.id === 'sahne') {
       dom.hudLives.textContent = state.godMode ? 'Can: Sınırsız' : `Süre: ${Math.floor(state.elapsed)} sn`;
+    } else if (state.mode && state.mode.id === 'ankara') {
+      if (state.ankara.phase === 'terrace') {
+        dom.hudLives.textContent = `Teras Keyfi: %${Math.min(100, Math.round(state.ankara.vibe))}`;
+      } else if (state.ankara.phase === 'climb') {
+        dom.hudLives.textContent = `Çatıya Çıkış: %${Math.min(100, Math.round(state.ankara.climb))}`;
+      } else {
+        dom.hudLives.textContent = state.godMode ? 'Can: Sınırsız' : `Can: ${state.lives}/${state.maxLives}`;
+      }
     } else {
       dom.hudLives.textContent = state.godMode ? 'Can: Sınırsız' : `Can: ${state.lives}/${state.maxLives}`;
     }
@@ -327,6 +353,14 @@
     state.particles = [];
     state.feedbacks = [];
     state.laneFlash = [0, 0, 0, 0];
+    state.ankara = {
+      phase: 'terrace',
+      vibe: 0,
+      climb: 0,
+      banner: '1. Ankara Teras Bar — Nota ve süt topla!',
+      bannerTimer: 2.8,
+      walkCycle: 0
+    };
 
     dom.videoOverlay.classList.remove('active');
     dom.denizVideo.pause();
@@ -1202,6 +1236,8 @@
         ctx.fill();
         ctx.restore();
       });
+    } else if (id === 'ankara') {
+      drawAnkara();
     }
 
     // Parçacıklar
@@ -1225,6 +1261,477 @@
     ctx.restore();
   }
 
+  // --- ANKARA GECESİ SİMÜLASYONU ---
+
+  function fireLegMilk() {
+    if (state.fireCooldown > 0) return;
+    const baseY = state.height - 102;
+    const spawnX = state.playerX;
+    const spawnY = baseY + 6;
+    state.projectiles.push({
+      x: spawnX,
+      y: spawnY,
+      vx: rand(-24, 24),
+      vy: -780,
+      r: 9
+    });
+    spawnParticles(spawnX, spawnY, PALETTE.cream, 4, 95);
+    state.fireCooldown = 0.12;
+  }
+
+  function updateAnkara(dt) {
+    const a = state.ankara;
+    a.walkCycle += dt * (state.keys.left || state.keys.right || state.pointerDown ? 10 : 3);
+    if (a.bannerTimer > 0) a.bannerTimer = Math.max(0, a.bannerTimer - dt);
+
+    if (a.phase === 'terrace') {
+      const floorY = state.height - 92;
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        const isMilk = Math.random() < 0.42;
+        state.entities.push({
+          x: rand(44, state.width - 44),
+          y: -30,
+          vy: rand(145, 225),
+          r: 18,
+          kind: isMilk ? 'milk' : 'note',
+          sway: rand(0, Math.PI * 2)
+        });
+        state.spawnTimer = rand(0.42, 0.78);
+      }
+
+      for (let i = state.entities.length - 1; i >= 0; i--) {
+        const e = state.entities[i];
+        e.sway += dt * 4;
+        e.x += Math.sin(e.sway) * 28 * dt;
+        e.y += e.vy * dt;
+
+        if (Math.abs(e.x - state.playerX) < 42 && Math.abs(e.y - (floorY - 26)) < 48) {
+          state.entities.splice(i, 1);
+          if (e.kind === 'milk') {
+            a.vibe += 22;
+            state.score += 15;
+            spawnParticles(e.x, e.y, PALETTE.cream, 10, 150);
+            pushFeedback(e.x, e.y - 16, 'SÜT +22%', PALETTE.cream);
+          } else {
+            a.vibe += 14;
+            state.score += 10;
+            spawnParticles(e.x, e.y, PALETTE.ochre, 9, 140);
+            pushFeedback(e.x, e.y - 16, 'RİFF +14%', PALETTE.ochre);
+          }
+          updateHud();
+          if (a.vibe >= 100) {
+            a.phase = 'climb';
+            a.climb = 0;
+            a.banner = '2. Dönüş yolu — Çatıya tırman!';
+            a.bannerTimer = 2.6;
+            state.entities = [];
+            state.projectiles = [];
+            state.spawnTimer = 0.2;
+            updateHud();
+            return;
+          }
+          continue;
+        }
+
+        if (e.y > state.height + 30) state.entities.splice(i, 1);
+      }
+      return;
+    }
+
+    if (a.phase === 'climb') {
+      const boost = state.pointerDown || state.keys.fire ? 24 : 0;
+      a.climb += (26 + boost) * dt;
+      updateHud();
+
+      if (a.climb >= 100) {
+        a.phase = 'roof';
+        a.climb = 100;
+        a.banner = '3. Çatı Savunması — Bacak arasından süt at!';
+        a.bannerTimer = 3.0;
+        state.entities = [];
+        state.projectiles = [];
+        state.spawnTimer = 0.35;
+        state.lives = 3;
+        state.maxLives = 3;
+        updateHud();
+      }
+      return;
+    }
+
+    // phase === 'roof'
+    const roofY = state.height - 76;
+    if (state.pointerDown || state.keys.fire) fireLegMilk();
+    state.fireCooldown = Math.max(0, state.fireCooldown - dt);
+
+    const diff = Math.min(state.elapsed / 65, 1);
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      const isBig = Math.random() < 0.24 + diff * 0.2;
+      state.entities.push({
+        x: rand(44, state.width - 44),
+        y: -36,
+        vx: rand(-38, 38),
+        vy: isBig ? rand(72, 102) + diff * 50 : rand(110, 152) + diff * 95,
+        hp: isBig ? 2 : 1,
+        maxHp: isBig ? 2 : 1,
+        size: isBig ? 28 : 20,
+        flap: rand(0, Math.PI * 2),
+        kind: isBig ? 'gull' : 'pigeon'
+      });
+      state.spawnTimer = Math.max(0.28, rand(0.6, 1.05) - diff * 0.42);
+    }
+
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const p = state.projectiles[i];
+      p.x += (p.vx || 0) * dt;
+      p.y += p.vy * dt;
+      if (p.y < -24) state.projectiles.splice(i, 1);
+    }
+
+    for (let i = state.entities.length - 1; i >= 0; i--) {
+      const b = state.entities[i];
+      b.flap += dt * 11;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x < 30 || b.x > state.width - 30) b.vx *= -1;
+
+      let removed = false;
+      for (let pi = state.projectiles.length - 1; pi >= 0; pi--) {
+        const p = state.projectiles[pi];
+        const dx = p.x - b.x;
+        const dy = p.y - b.y;
+        const hitR = b.size + p.r + 6;
+        if (dx * dx + dy * dy <= hitR * hitR) {
+          state.projectiles.splice(pi, 1);
+          b.hp -= 1;
+          spawnParticles(p.x, p.y, PALETTE.cream, b.hp <= 0 ? 14 : 6, 180);
+          if (b.hp <= 0) {
+            state.entities.splice(i, 1);
+            const pts = b.maxHp === 2 ? 25 : 10;
+            state.score += pts;
+            pushFeedback(b.x, b.y - 10, `+${pts}`, PALETTE.ochre);
+            updateHud();
+            removed = true;
+          } else {
+            b.y -= 10;
+          }
+          break;
+        }
+      }
+      if (removed) continue;
+
+      if (b.y + b.size * 0.6 >= roofY) {
+        state.entities.splice(i, 1);
+        spawnParticles(b.x, roofY, PALETTE.brickLight, 10, 150);
+        damage('Ankara çatısını kuşlar bastı!');
+      }
+    }
+  }
+
+  function drawAtakule(x, baseY, scale = 1) {
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = PALETTE.tealDark;
+    // Gövde
+    ctx.beginPath();
+    ctx.moveTo(-12, 0);
+    ctx.lineTo(-7, -110);
+    ctx.lineTo(7, -110);
+    ctx.lineTo(12, 0);
+    ctx.closePath();
+    ctx.fill();
+    // Dönen kubbe
+    ctx.beginPath();
+    ctx.ellipse(0, -118, 22, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(240, 190, 91, 0.72)';
+    ctx.fillRect(-15, -121, 30, 4);
+    // Anten
+    ctx.fillStyle = PALETTE.tealDark;
+    ctx.fillRect(-1.5, -148, 3, 22);
+    ctx.fillStyle = PALETTE.brickLight;
+    ctx.beginPath();
+    ctx.arc(0, -150, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGuitaristCharacter(x, y, mode) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.5;
+
+    const bob = mode === 'terrace' ? Math.sin(state.ankara.walkCycle) * 3 : 0;
+
+    if (mode === 'roof') {
+      // Geniş bacak açılı savunma duruşu
+      ctx.fillStyle = '#2d3436';
+      // Sol bacak
+      ctx.beginPath();
+      ctx.moveTo(-12, -16);
+      ctx.lineTo(-28, 22);
+      ctx.lineTo(-14, 24);
+      ctx.lineTo(-4, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Sağ bacak
+      ctx.beginPath();
+      ctx.moveTo(12, -16);
+      ctx.lineTo(28, 22);
+      ctx.lineTo(14, 24);
+      ctx.lineTo(4, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Bacak arası süt çıkış ağzı efekti
+      if (state.pointerDown || state.keys.fire) {
+        ctx.fillStyle = PALETTE.cream;
+        ctx.beginPath();
+        ctx.arc(0, 6, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else {
+      // Normal yürüyüş / tırmanış bacakları
+      const step = Math.sin(state.ankara.walkCycle) * (mode === 'climb' ? 7 : 6);
+      ctx.fillStyle = '#2d3436';
+      ctx.fillRect(-10, -12 + step * 0.4, 8, 28);
+      ctx.strokeRect(-10, -12 + step * 0.4, 8, 28);
+      ctx.fillRect(2, -12 - step * 0.4, 8, 28);
+      ctx.strokeRect(2, -12 - step * 0.4, 8, 28);
+    }
+
+    // Gövde (deri ceket havası)
+    ctx.fillStyle = '#262320';
+    ctx.beginPath();
+    ctx.roundRect(-16, -48 + bob, 32, 36, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Kırmızı tişört yaka
+    ctx.fillStyle = PALETTE.brick;
+    ctx.fillRect(-6, -46 + bob, 12, 16);
+
+    // Kafa
+    ctx.fillStyle = '#f2c9a0';
+    ctx.beginPath();
+    ctx.arc(0, -61 + bob, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Uzun rockçı saç
+    ctx.fillStyle = '#1c1916';
+    ctx.beginPath();
+    ctx.arc(0, -64 + bob, 13, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(-14, -64 + bob, 5, 16);
+    ctx.fillRect(9, -64 + bob, 5, 16);
+
+    // Gözlük
+    ctx.fillStyle = PALETTE.ink;
+    ctx.fillRect(-9, -64 + bob, 7, 4);
+    ctx.fillRect(2, -64 + bob, 7, 4);
+
+    // Gitar (göğüste çapraz)
+    ctx.save();
+    ctx.translate(2, -30 + bob);
+    ctx.rotate(-0.48);
+    ctx.fillStyle = PALETTE.ochre;
+    ctx.beginPath();
+    ctx.ellipse(-6, 0, 12, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#704923';
+    ctx.fillRect(4, -2.5, 24, 5);
+    ctx.strokeRect(4, -2.5, 24, 5);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawAnkaraBanner() {
+    const a = state.ankara;
+    if (a.bannerTimer <= 0 || !a.banner) return;
+    ctx.save();
+    const alpha = Math.min(1, a.bannerTimer);
+    ctx.globalAlpha = alpha;
+    ctx.font = '700 18px "IBM Plex Mono", monospace';
+    const textW = ctx.measureText(a.banner).width;
+    const boxW = Math.min(state.width - 32, textW + 40);
+    const boxX = (state.width - boxW) / 2;
+    const boxY = 76;
+    ctx.fillStyle = PALETTE.paper;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(boxX, boxY, boxW, 40);
+    ctx.strokeRect(boxX, boxY, boxW, 40);
+    ctx.fillStyle = PALETTE.ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(a.banner, state.width / 2, boxY + 20);
+    ctx.restore();
+  }
+
+  function drawAnkara() {
+    const w = state.width;
+    const h = state.height;
+    const a = state.ankara;
+
+    if (a.phase === 'terrace') {
+      const floorY = h - 76;
+      // Ankara akşam gökyüzü
+      ctx.fillStyle = PALETTE.tealSky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Uzak tepeler & Atakule
+      drawAtakule(w * 0.78, floorY - 36, Math.min(1.15, Math.max(0.75, h / 650)));
+
+      // Binalar
+      ctx.fillStyle = PALETTE.tealDark;
+      for (let x = 0; x < w + 80; x += 84) {
+        const bh = 38 + ((x * 29) % 72);
+        ctx.fillRect(x, floorY - 36 - bh, 76, bh + 36);
+        if ((x / 84) % 2 === 0) {
+          ctx.fillStyle = 'rgba(240, 190, 91, 0.45)';
+          ctx.fillRect(x + 14, floorY - 26 - bh, 10, 12);
+          ctx.fillRect(x + 38, floorY - 26 - bh, 10, 12);
+          ctx.fillStyle = PALETTE.tealDark;
+        }
+      }
+
+      // Teras ampul dizisi
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 118);
+      ctx.quadraticCurveTo(w / 2, 168, w, 118);
+      ctx.stroke();
+      for (let i = 1; i < 10; i++) {
+        const t = i / 10;
+        const bx = w * t;
+        const by = (1 - t) * (1 - t) * 118 + 2 * (1 - t) * t * 168 + t * t * 118;
+        ctx.fillStyle = i % 2 === 0 ? PALETTE.ochre : PALETTE.cream;
+        ctx.beginPath();
+        ctx.arc(bx, by + 4, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Teras korkuluk & ahşap zemin
+      ctx.fillStyle = PALETTE.paperDark;
+      ctx.fillRect(0, floorY - 40, w, 6);
+      ctx.fillStyle = '#8b5e3c';
+      ctx.fillRect(0, floorY, w, h - floorY);
+      ctx.fillStyle = PALETTE.ink;
+      ctx.fillRect(0, floorY - 2, w, 3);
+
+      // Düşen notalar & süt şişeleri
+      state.entities.forEach((e) => {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2;
+        if (e.kind === 'milk') {
+          ctx.fillStyle = PALETTE.cream;
+          ctx.beginPath();
+          ctx.roundRect(-10, -14, 20, 28, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = PALETTE.brick;
+          ctx.fillRect(-10, -4, 20, 8);
+          ctx.fillStyle = PALETTE.ochre;
+          ctx.fillRect(-7, -20, 14, 6);
+          ctx.strokeRect(-7, -20, 14, 6);
+        } else {
+          ctx.fillStyle = PALETTE.ochre;
+          ctx.beginPath();
+          ctx.ellipse(-4, 6, 9, 7, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = PALETTE.ink;
+          ctx.fillRect(3, -18, 3, 24);
+          ctx.fillRect(3, -18, 12, 5);
+        }
+        ctx.restore();
+      });
+
+      drawGuitaristCharacter(state.playerX, floorY - 24, 'terrace');
+      drawAnkaraBanner();
+      return;
+    }
+
+    if (a.phase === 'climb') {
+      ctx.fillStyle = PALETTE.tealSky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Tuğla duvar ve merdiven
+      const wallW = Math.min(340, w - 60);
+      const wallX = (w - wallW) / 2;
+      ctx.fillStyle = PALETTE.roofRed;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 3;
+      ctx.fillRect(wallX, 0, wallW, h);
+      ctx.strokeRect(wallX, 0, wallW, h);
+
+      // Hareket eden merdiven basamakları
+      const ladderX = w / 2 - 42;
+      ctx.fillStyle = PALETTE.ochre;
+      ctx.fillRect(ladderX, 0, 8, h);
+      ctx.fillRect(ladderX + 76, 0, 8, h);
+      const offset = (a.climb * 12) % 44;
+      for (let y = offset; y < h; y += 44) {
+        ctx.fillRect(ladderX, y, 84, 7);
+        ctx.strokeRect(ladderX, y, 84, 7);
+      }
+
+      // Çatı kapağı üstte
+      if (a.climb > 72) {
+        ctx.fillStyle = PALETTE.ink;
+        ctx.fillRect(wallX - 18, 0, wallW + 36, 26);
+      }
+
+      const climberY = h - 90 - (a.climb / 100) * (h - 210);
+      drawGuitaristCharacter(w / 2, climberY, 'climb');
+
+      // İlerleme çubuğu
+      const barW = Math.min(360, w - 60);
+      const barX = (w - barW) / 2;
+      ctx.fillStyle = PALETTE.paperDark;
+      ctx.fillRect(barX, h - 52, barW, 18);
+      ctx.fillStyle = PALETTE.ochre;
+      ctx.fillRect(barX, h - 52, barW * (a.climb / 100), 18);
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(barX, h - 52, barW, 18);
+
+      drawAnkaraBanner();
+      return;
+    }
+
+    // phase === 'roof'
+    drawRoofBackdrop();
+    drawAtakule(w * 0.16, h - 76, 0.85);
+
+    // Bacak arasından çıkan süt atışları
+    state.projectiles.forEach((p) => {
+      ctx.fillStyle = PALETTE.cream;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.r * 0.78, p.r * 1.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    state.entities.forEach(drawBird);
+    drawGuitaristCharacter(state.playerX, h - 98, 'roof');
+    drawAnkaraBanner();
+  }
+
   function loop(now) {
     if (!state.active) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTime) / 1000));
@@ -1242,6 +1749,9 @@
     switch (state.mode.id) {
       case 'cayci':
         updateCayci(dt);
+        break;
+      case 'ankara':
+        updateAnkara(dt);
         break;
       case 'pena':
         updatePena(dt);
@@ -1304,6 +1814,8 @@
       hitSoloTarget(x, y);
     } else if (state.mode.id === 'cayci') {
       fireMilk();
+    } else if (state.mode.id === 'ankara' && state.ankara.phase === 'roof') {
+      fireLegMilk();
     }
   });
 

@@ -11,6 +11,7 @@ Deniz için hazırlanmış, sunucu gerektirmeyen küçük bir tarayıcı oyunu k
 ## Oyunlar
 
 - **Çaycı:** Çatıdan süt şişesi sapanıyla inen martı ve güvercinleri durdur.
+- **Ankara Gecesi:** Gitarcı olarak Ankara teras bara git, dönüşte çatıya çıkıp bacak aralarından süt fırlatarak kuşları püskürt.
 - **Pena Avı:** Düşen gitar penalarını topla, hoparlörlerden kaç.
 - **Alevden Kaç:** Hızlanan sahne alevleri ve düşen spot ışıklarından sıyrıl.
 - **Bateri Ritmi:** Dört şeritten inen vuruşları `A`, `S`, `D`, `F` ile veya dokunarak yakala.
