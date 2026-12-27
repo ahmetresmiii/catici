@@ -1,29 +1,38 @@
-# # 🚀 Web Projem - AI Test Platformu
+<p align="center">
+  <img src="assets/ai-test-banner.svg" alt="AI MODELLERİNİ TEST ETMEK İÇİN YAPILDI" width="100%">
+</p>
 
-Bu proje, Yapay Zekâ (AI) modellerini ve entegrasyonlarını test etmek amacıyla geliştirilmiş web tabanlı bir uygulamadır. 
+# AI MODELLERİNİ TEST ETMEK İÇİN YAPILDI
 
-Proje, **GitHub Pages** üzerinde doğrudan barındırılabilecek ve çalıştırılabilecek şekilde statik web teknolojileriyle optimize edilmiştir.
+## Deniz Arcade
 
-## 🌟 Özellikler
-- **AI Entegrasyonu & Test:** Farklı yapay zekâ senaryolarını ve API'lerini test etmek için hazır altyapı.
-- **Hızlı Dağıtım:** Sunucu kurulumu gerektirmeden doğrudan GitHub Pages üzerinde çalışabilme.
-- **Kullanıcı Dostu Arayüz:** Modern, temiz ve hızlı yanıt veren tasarım.
+Deniz için hazırlanmış, sunucu gerektirmeyen küçük bir tarayıcı oyunu koleksiyonu.
 
-## 🛠️ Kurulum ve Canlıya Alma (GitHub Pages)
+## Oyunlar
 
-Bu projeyi kendi GitHub Pages ortamınızda yayına almak için aşağıdaki adımları takip edebilirsiniz:
+- **Çaycı:** Çatıdan süt şişesi sapanıyla inen martı ve güvercinleri durdur.
+- **Pena Avı:** Düşen gitar penalarını topla, hoparlörlerden kaç.
+- **Alevden Kaç:** Hızlanan sahne alevleri ve düşen spot ışıklarından sıyrıl.
+- **Bateri Ritmi:** Dört şeritten inen vuruşları `A`, `S`, `D`, `F` ile veya dokunarak yakala.
+- **Plak Seçimi:** Sağlam plakları kasaya topla, çatlak plaklara dokunma.
+- **Hedef Vur:** Sahnede beliren zilleri sönmeden tıkla veya dokun.
 
-1. **Projeyi Fork Edin:** Sağ üst köşedeki `Fork` butonuna tıklayarak projeyi kendi hesabınıza kopyalayın.
-2. **GitHub Pages'i Aktif Edin:**
-   - Deponuzun (Repository) **Settings (Ayarlar)** sekmesine gidin.
-   - Sol menüden **Pages** seçeneğine tıklayın.
-   - **Build and deployment** bölümünde, Source kısmını `Deploy from a branch` olarak seçin.
-   - Branch olarak `main` (veya projenizin ana dalını) ve klasör olarak `/ root` seçip **Save** butonuna tıklayın.
-3. **Canlı Link:** Birkaç dakika içinde projeniz `https://<kullanici-adiniz>.github.io/webprojem/` adresinde yayında olacaktır.
+Kaybedildiğinde `deniz1.mp4` – `deniz4.mp4` dosyalarından rastgele biri oynatılır. Arka plan müziği olarak `metallica.mp3` kullanılır ve üst çubuktan açılıp kapatılabilir.
 
-## 💻 Teknolojiler
-- HTML5 / CSS3
-- JavaScript / TypeScript
+## Dosyalar
 
----
-*Bu proje AI yeteneklerini, prompt yönetimini ve API entegrasyonlarını yerel ve canlı ortamlarda hızlıca test etmek amacıyla üretilmiştir.*
+- `index.html` — Sayfa iskeleti ve modallar
+- `style.css` — Tasarım ve duyarlı yerleşim
+- `app.js` — Canvas oyun motoru, skor kaydı ve kontroller
+- `assets/cayci-cover.jpg` — Çaycı kapak illüstrasyonu
+- `deniz1.mp4` … `deniz4.mp4`, `metallica.mp3` — Video ve ses dosyaları
+
+## Çalıştırma
+
+Statik dosyaları herhangi bir yerel sunucuyla açmak yeterli:
+
+```bash
+python3 -m http.server 8000
+```
+
+Ardından `http://localhost:8000` adresini tarayıcıda açabilirsiniz. GitHub Pages üzerinden de ek kurulum olmadan doğrudan yayınlanır.

@@ -1,328 +1,145 @@
-```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Deniz Arcade - Mega Edition</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Permanent+Marker&family=Orbitron:wght@400;900&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --neon-pink: #ff0055;
-            --neon-blue: #00f2ff;
-        }
-        body {
-            background-color: #000;
-            color: white;
-            font-family: 'Orbitron', sans-serif;
-            margin: 0;
-            overflow-x: hidden;
-        }
-        .rock-font { font-family: 'Permanent Marker', cursive; }
-        .title-font { font-family: 'Bangers', cursive; }
-
-        .animated-bg {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: linear-gradient(45deg, #0f0c29, #302b63, #24243e);
-            background-size: 400% 400%;
-            animation: gradientBG 15s ease infinite;
-            z-index: -1;
-        }
-        @keyframes gradientBG {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        .glass-card {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-        .glass-card:hover {
-            border-color: var(--neon-blue);
-            transform: translateY(-5px);
-            background: rgba(255, 255, 255, 0.1);
-        }
-
-        .cayci-hero {
-            position: relative;
-            background: linear-gradient(135deg, rgba(255,0,85,0.9), rgba(188,19,254,0.9));
-            border: 3px solid #fff;
-            overflow: hidden;
-            box-shadow: 0 0 40px rgba(255, 0, 85, 0.5);
-        }
-
-        #gameCanvas {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; z-index: 100;
-        }
-
-        .video-overlay {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: #000;
-            z-index: 2000;
-            justify-content: center; align-items: center;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deniz Arcade</title>
+  <meta name="description" content="Deniz için hazırlanmış küçük tarayıcı oyunları: Çaycı, Pena Avı, Alevden Kaç, Bateri Ritmi, Plak Seçimi ve Hedef Vur.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d34e2a' stroke='%231c1916' stroke-width='2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='16' fill='%23fcf8ef'%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=IBM+Plex+Sans:wght@400;600;700&family=Oswald:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <audio id="bgMusic" loop preload="metadata">
+    <source src="metallica.mp3" type="audio/mpeg">
+  </audio>
 
-    <div class="animated-bg"></div>
-    <audio id="bgMusic" loop><source src="metallica.mp3" type="audio/mpeg"></audio>
+  <div id="mainUI" class="shell">
+    <header class="site-header">
+      <a href="./" class="brand" aria-label="Deniz Arcade ana sayfa">
+        <span class="brand-mark">Deniz <span>Arcade</span></span>
+        <span class="brand-sub">Çatı &amp; Sahne Oyunları</span>
+      </a>
+      <div class="header-actions">
+        <button id="musicBtn" class="btn btn-music" type="button" aria-pressed="true">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+          <span class="music-label">Müzik: Açık</span>
+        </button>
+      </div>
+    </header>
 
-    <div id="mainUI" class="min-h-screen flex flex-col p-6 max-w-7xl mx-auto">
-        <header class="flex justify-between items-center py-8">
-            <div class="text-3xl title-font tracking-widest neon-text">DENIZ<span class="text-pink-500">ARCADE</span></div>
-            <div class="rock-font text-yellow-400 animate-pulse">ROCK STAR MODE ACTIVE</div>
-        </header>
-
-        <!-- ÇAYCI - TOP GAME -->
-        <section class="mb-12">
-            <div onclick="startGame('cayci')" class="cayci-hero rounded-[2rem] p-10 cursor-pointer group relative">
-                <div class="relative z-10 flex flex-col md:flex-row items-center justify-between">
-                    <div class="md:w-2/3 space-y-6 text-center md:text-left">
-                        <h2 class="text-7xl md:text-9xl title-font text-white drop-shadow-lg">ÇAYCI</h2>
-                        <p class="rock-font text-white text-2xl md:text-3xl">Süt Şişesiyle Kuş Operasyonu!</p>
-                        <button class="bg-white text-black px-10 py-4 rounded-full font-black title-font text-2xl hover:scale-110 transition-transform">OYNA 🍼</button>
-                    </div>
-                    <div class="text-[10rem] md:text-[15rem] group-hover:rotate-12 transition-transform">🍼</div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 30 OYUNLUK GRID -->
-        <h3 class="title-font text-4xl mb-6 text-pink-500">TÜM OYUNLAR</h3>
-        <div id="gameGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 pb-24"></div>
-    </div>
-
-
-    <!-- Admin Panel Button (Hidden Lock) -->
-    <div onclick="showAdminLogin()" style="position: absolute; top: 10px; right: 10px; cursor: pointer; opacity: 0.2; font-size: 20px;">🔒</div>
-
-    <!-- Admin Panel Overlay -->
-    <div id="adminPanel" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.9); border: 2px solid #ff0055; padding: 20px; border-radius: 10px; z-index: 1000; text-align: center;">
-        <h3 class="title-font text-2xl text-pink-500 mb-4">ADMIN PANEL</h3>
-        <button onclick="toggleGodMode()" id="godModeBtn" style="background: white; color: black; padding: 10px; margin: 5px; border-radius: 5px; font-weight: bold;">God Mode: OFF</button>
-        <button onclick="addScore(1000)" style="background: white; color: black; padding: 10px; margin: 5px; border-radius: 5px; font-weight: bold;">+1000 Puan</button>
-        <button onclick="clearScreen()" style="background: white; color: black; padding: 10px; margin: 5px; border-radius: 5px; font-weight: bold;">Ekranı Temizle</button>
-        <button onclick="document.getElementById('adminPanel').style.display='none'" style="background: red; color: white; padding: 10px; margin: 5px; border-radius: 5px; font-weight: bold;">Kapat</button>
-    </div>
-
-    <canvas id="gameCanvas"></canvas>
-
-    <div id="videoOverlay" class="video-overlay" onclick="closeVideo()">
-        <div class="relative w-full max-w-4xl p-4 text-center">
-            <h2 class="rock-font text-5xl text-yellow-400 mb-6" id="failMsg">KUŞLAR AÇ KALDI!</h2>
-            <video id="denizVideo" class="w-full rounded-3xl border-4 border-pink-600" controls></video>
-            <button class="mt-8 px-12 py-4 bg-white text-black font-black rounded-full" onclick="closeVideo()">TEKRAR DENE</button>
+    <main>
+      <section class="hero" id="cayciHeroCard" aria-labelledby="cayciTitle">
+        <div class="hero-media">
+          <img
+            src="assets/cayci-cover.jpg"
+            width="1344"
+            height="756"
+            alt="İstanbul çatısında sapanla martılara süt fırlatan düzenek, ince belli çay bardağı ve bacaya yaslı elektro gitar illüstrasyonu"
+          >
         </div>
+        <div class="hero-body">
+          <div>
+            <p class="hero-kicker">Ana oyun · Çatı savunması</p>
+            <h1 id="cayciTitle" class="hero-title">Çaycı</h1>
+            <p class="hero-desc">
+              Gece çatısına inen martı ve güvercinleri süt şişesi sapanıyla durdur.
+              Üç kuş çatıya ulaşırsa oyun biter ve Deniz sahneye çıkar.
+            </p>
+          </div>
+          <div class="hero-meta">
+            <button id="playCayciBtn" class="btn btn-primary" type="button">Oyna</button>
+            <div class="hero-score">En iyi: <strong id="cayciBest">0</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="otherGamesTitle">
+        <div class="section-head">
+          <h2 id="otherGamesTitle" class="section-title">Diğer Oyunlar</h2>
+          <span class="section-note">5 farklı mod · Skorlar tarayıcıda saklanır</span>
+        </div>
+        <div id="gameGrid" class="game-grid"></div>
+      </section>
+
+      <div class="controls-bar" aria-label="Kontroller">
+        <span><kbd>Fare</kbd> / <kbd>Dokun</kbd> hareket &amp; hedef</span>
+        <span><kbd>A</kbd> <kbd>D</kbd> veya <kbd>←</kbd> <kbd>→</kbd> yön</span>
+        <span><kbd>Boşluk</kbd> ateş et</span>
+        <span><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> bateri</span>
+        <span><kbd>Esc</kbd> menüye dön</span>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>Deniz Arcade — arkadaş arası statik tarayıcı oyunu.</span>
+      <button id="adminOpenBtn" class="footer-link" type="button">Yönetici</button>
+    </footer>
+  </div>
+
+  <!-- Oyun Ekranı -->
+  <div id="gameScreen" class="game-screen" role="application" aria-label="Oyun alanı">
+    <div class="hud">
+      <div class="hud-group">
+        <span id="hudGameName" class="hud-pill">Çaycı</span>
+        <span id="hudScore" class="hud-pill">Skor: 0</span>
+        <span id="hudLives" class="hud-pill">Can: 3/3</span>
+        <span id="hudGodBadge" class="hud-pill god" hidden>Ölümsüzlük</span>
+      </div>
+      <div class="hud-group">
+        <button id="hudMusicBtn" class="btn hud-btn btn-music" type="button" aria-pressed="true">Müzik: Açık</button>
+        <button id="exitBtn" class="btn hud-btn btn-dark" type="button">Çık</button>
+      </div>
     </div>
+    <canvas id="gameCanvas"></canvas>
+    <div id="hudHint" class="hud-hint"></div>
+  </div>
 
-    <script>
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const bgMusic = document.getElementById('bgMusic');
-        const videoOverlay = document.getElementById('videoOverlay');
-        const videoPlayer = document.getElementById('denizVideo');
-        const videos = ['deniz1.mp4', 'deniz2.mp4', 'deniz3.mp4', 'deniz4.mp4'];
+  <!-- Kaybetme / Video Ekranı -->
+  <div id="videoOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="failMsg">
+    <div class="modal modal-wide">
+      <h2 id="failMsg" class="modal-title fail-title">Kuşlar çatıya indi.</h2>
+      <p id="failStats" class="fail-stats"></p>
+      <video id="denizVideo" class="video-frame" controls playsinline></video>
+      <div class="modal-actions">
+        <button id="retryBtn" class="btn btn-primary" type="button">Tekrar Oyna</button>
+        <button id="menuBtn" class="btn" type="button">Menüye Dön</button>
+      </div>
+    </div>
+  </div>
 
+  <!-- Yönetici Modalı -->
+  <div id="adminOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="adminModalTitle" class="modal-title">Yönetici</h2>
+        <button id="adminCloseBtn" class="btn hud-btn" type="button">Kapat</button>
+      </div>
 
-        let godMode = false;
+      <div id="adminLoginView">
+        <form id="adminForm" class="admin-form">
+          <label class="field-label" for="adminPassInput">Şifre</label>
+          <input id="adminPassInput" class="field-input" type="password" autocomplete="off" required>
+          <p id="adminError" class="form-error" role="alert"></p>
+          <button class="btn btn-dark" type="submit">Giriş</button>
+        </form>
+      </div>
 
-        function showAdminLogin() {
-            const pwd = prompt("Admin Password:");
-            if(pwd === "admin") {
-                document.getElementById('adminPanel').style.display = 'block';
-            } else if(pwd !== null) {
-                alert("Yanlış Şifre!");
-            }
-        }
+      <div id="adminPanelView" class="admin-actions" hidden>
+        <button id="godModeBtn" class="btn" type="button">Ölümsüzlük: Kapalı</button>
+        <button id="addScoreBtn" class="btn" type="button">Aktif Oyuna +1000 Puan</button>
+        <button id="clearScreenBtn" class="btn" type="button">Ekranı Temizle</button>
+        <button id="adminResetScoresBtn" class="btn" type="button">Kayıtlı Skorları Sıfırla</button>
+      </div>
+    </div>
+  </div>
 
-        function toggleGodMode() {
-            godMode = !godMode;
-            document.getElementById('godModeBtn').innerText = `God Mode: ${godMode ? 'ON' : 'OFF'}`;
-            document.getElementById('godModeBtn').style.background = godMode ? '#00f2ff' : 'white';
-        }
-
-        function addScore(amount) {
-            score += amount;
-        }
-
-        function clearScreen() {
-            entities = [];
-        }
-
-        let gameActive = false;
-        let activeMode = '';
-        let score = 0;
-        let playerX = window.innerWidth / 2;
-        let entities = [];
-        let projectiles = [];
-        let isAction = false;
-        let frame = 0;
-
-        const allGames = [
-            { id: 'cayci', name: 'Çaycı', icon: '🍼', speed: 4, type: 'shoot' },
-            { id: 'pena', name: 'Pena Avı', icon: '🔻', speed: 5, type: 'collect' },
-            { id: 'solo', name: 'Solo Master', icon: '🎸', speed: 6, type: 'collect' },
-            { id: 'nota', name: 'Nota Bomb', icon: '🎵', speed: 7, type: 'avoid' },
-            { id: 'fire', name: 'Alevli Sahne', icon: '🔥', speed: 8, type: 'avoid' },
-            { id: 'drum', name: 'Bateri Ritmi', icon: '🥁', speed: 5, type: 'collect' },
-            { id: 'jump', name: 'Stage Jump', icon: '⚡', speed: 6, type: 'avoid' },
-            { id: 'mic', name: 'Vocal Hit', icon: '🎤', speed: 5, type: 'collect' },
-            { id: 'metal', name: 'Pure Metal', icon: '🤟', speed: 9, type: 'avoid' },
-            { id: 'star', name: 'Star Dust', icon: '✨', speed: 4, type: 'collect' },
-            { id: 'disk', name: 'Plak Yakala', icon: '💿', speed: 7, type: 'collect' },
-            { id: 'bass', name: 'Deep Bass', icon: '🔊', speed: 6, type: 'avoid' },
-            { id: 'road', name: 'Tour Road', icon: '🛣️', speed: 8, type: 'avoid' },
-            { id: 'gold', name: 'Altın Record', icon: '🏆', speed: 10, type: 'collect' },
-            { id: 'fan', name: 'Fan Love', icon: '👥', speed: 5, type: 'collect' },
-            { id: 'jacket', name: 'Leather Run', icon: '🧥', speed: 7, type: 'avoid' },
-            { id: 'glass', name: 'Dark Sun', icon: '🕶️', speed: 6, type: 'avoid' },
-            { id: 'lightning', name: 'Bolt Speed', icon: '⚡', speed: 12, type: 'avoid' },
-            { id: 'box', name: 'Gear Box', icon: '💼', speed: 5, type: 'collect' },
-            { id: 'tape', name: 'Old Tape', icon: '📼', speed: 6, type: 'collect' },
-            { id: 'spot', name: 'Spotlight', icon: '🔦', speed: 7, type: 'avoid' },
-            { id: 'skull', name: 'Rock Skull', icon: '💀', speed: 9, type: 'avoid' },
-            { id: 'beer', name: 'Soda Pop', icon: '🥤', speed: 5, type: 'collect' },
-            { id: 'pizza', name: 'Tour Food', icon: '🍕', speed: 5, type: 'collect' },
-            { id: 'key', name: 'Bus Key', icon: '🔑', speed: 8, type: 'collect' },
-            { id: 'phone', name: 'Live Stream', icon: '📱', speed: 6, type: 'avoid' },
-            { id: 'ticket', name: 'VIP Pass', icon: '🎫', speed: 7, type: 'collect' },
-            { id: 'crown', name: 'King Deniz', icon: '👑', speed: 11, type: 'avoid' },
-            { id: 'neon', name: 'Neon City', icon: '🌃', speed: 8, type: 'avoid' },
-            { id: 'final', name: 'Grand Solo', icon: '🔥', speed: 13, type: 'avoid' }
-        ];
-
-        const grid = document.getElementById('gameGrid');
-        allGames.forEach(g => {
-            if(g.id === 'cayci') return;
-            const card = document.createElement('div');
-            card.className = "glass-card p-6 rounded-2xl text-center";
-            card.innerHTML = `<div class="text-4xl mb-2">${g.icon}</div><div class="text-[10px] font-bold">${g.name}</div>`;
-            card.onclick = () => startGame(g.id);
-            grid.appendChild(card);
-        });
-
-        function startGame(mode) {
-            activeMode = allGames.find(g => g.id === mode);
-            gameActive = true;
-            document.getElementById('mainUI').style.display = 'none';
-            canvas.style.display = 'block';
-            resize();
-            score = 0; entities = []; projectiles = [];
-            bgMusic.currentTime = 0;
-            bgMusic.play();
-            loop();
-        }
-
-        function resize() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-
-        const handleInput = (e) => {
-            playerX = e.touches ? e.touches[0].clientX : e.clientX;
-            if(e.type === 'mousedown' || e.type === 'touchstart') isAction = true;
-            if(e.type === 'mouseup' || e.type === 'touchend') isAction = false;
-        };
-        window.addEventListener('mousemove', handleInput);
-        window.addEventListener('mousedown', handleInput);
-        window.addEventListener('mouseup', handleInput);
-        window.addEventListener('touchstart', handleInput);
-        window.addEventListener('touchend', handleInput);
-
-        function loop() {
-            if(!gameActive) return;
-            ctx.fillStyle = '#000814';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // Çaycı için özel çatı
-            if(activeMode.id === 'cayci') {
-                ctx.fillStyle = '#1a1a1a';
-                ctx.fillRect(0, canvas.height - 80, canvas.width, 80);
-                if(isAction && frame % 4 === 0) projectiles.push({x: playerX, y: canvas.height-120});
-            }
-
-            // Mermiler (Süt)
-            ctx.fillStyle = 'white';
-            projectiles.forEach((p, i) => {
-                p.y -= 15;
-                ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI*2); ctx.fill();
-                if(p.y < 0) projectiles.splice(i, 1);
-            });
-
-            // Nesneler (Kuşlar veya Notalar)
-            if(frame % 40 === 0) {
-                entities.push({x: Math.random()*canvas.width, y: -50, icon: activeMode.id === 'cayci' ? '🐦' : activeMode.icon});
-            }
-
-            entities.forEach((e, i) => {
-                e.y += activeMode.speed;
-                ctx.font = "40px Arial";
-                ctx.fillText(e.icon, e.x - 20, e.y);
-
-                // Çarpışma Mekanikleri
-                if(activeMode.type === 'shoot') {
-                    projectiles.forEach((p, pi) => {
-                        if(Math.abs(p.x - e.x) < 40 && Math.abs(p.y - e.y) < 40) {
-                            entities.splice(i, 1); projectiles.splice(pi, 1); score++;
-                        }
-                    });
-                    if(e.y > canvas.height - 80) triggerFail("KUŞLAR ÇATIYI İSTİLA ETTİ!");
-                } else {
-                    const dist = Math.sqrt((e.x - playerX)**2 + (e.y - (canvas.height-100))**2);
-                    if(dist < 50) {
-                        if(activeMode.type === 'collect') { entities.splice(i,1); score++; }
-                        else triggerFail("ROCK STAR DARBE ALDI!");
-                    }
-                    if(e.y > canvas.height) {
-                        if(activeMode.type === 'collect') triggerFail("EŞYAYI KAÇIRDIN!");
-                        else entities.splice(i, 1);
-                    }
-                }
-            });
-
-            // Oyuncu
-            ctx.font = "60px Arial";
-            ctx.fillText(activeMode.id === 'cayci' ? '🍼' : '🎸', playerX - 30, canvas.height - 100);
-
-            // Skor
-            ctx.fillStyle = "#fff";
-            ctx.font = "20px Orbitron";
-            ctx.fillText(`${activeMode.name} Skor: ${score}`, 20, 40);
-
-            frame++;
-            requestAnimationFrame(loop);
-        }
-
-
-        function triggerFail(msg) {
-            if(godMode) return;
-            gameActive = false;
-            bgMusic.pause();
-            document.getElementById('failMsg').innerText = msg;
-            videoPlayer.src = videos[Math.floor(Math.random()*videos.length)];
-            videoOverlay.style.display = 'flex';
-            videoPlayer.play();
-        }
-
-        function closeVideo() {
-            videoOverlay.style.display = 'none';
-            videoPlayer.pause();
-            document.getElementById('mainUI').style.display = 'block';
-            canvas.style.display = 'none';
-        }
-    </script>
+  <script src="app.js"></script>
 </body>
 </html>
-
-```
