@@ -44,8 +44,8 @@
       id: 'ankara',
       name: 'Ankara Gecesi',
       kind: 'Simülasyon',
-      desc: 'Gitarcı olarak teras bara git, dönüşte çatıya çıkıp bacak aralarından süt atarak kuşları durdur.',
-      hint: 'Fare / A-D: hareket · Tıkla / Boşluk: süt at veya hızlan · Esc: çık',
+      desc: 'Kızılay sokaklarında dolaş, barlar apartmanının terasına çıkıp gitar çal, Ankaray ile Maltepe’ye dön ve çatıyı süt atarak koru.',
+      hint: 'A-D / ←-→: yürü · E: etkileşim · W-S: kat değiştir · 1-4 / Boşluk: gitar & süt · Esc: çık',
       accent: 'brick',
       icon: 'guitar'
     },
@@ -255,6 +255,7 @@
       walkCycle: 0
     }
   };
+  let ankaraSim = null;
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1237,7 +1238,8 @@
         ctx.restore();
       });
     } else if (id === 'ankara') {
-      drawAnkara();
+      if (ankaraSim) ankaraSim.render(ctx);
+      else drawAnkara();
     }
 
     // Parçacıklar
@@ -1751,7 +1753,8 @@
         updateCayci(dt);
         break;
       case 'ankara':
-        updateAnkara(dt);
+        if (ankaraSim) ankaraSim.update(dt);
+        else updateAnkara(dt);
         break;
       case 'pena':
         updatePena(dt);
@@ -1806,6 +1809,11 @@
     state.pointerDown = true;
     state.playerX = clamp(x, 34, state.width - 34);
 
+    if (state.mode.id === 'ankara' && ankaraSim) {
+      ankaraSim.onPointerDown(x, y);
+      return;
+    }
+
     if (state.mode.id === 'bateri') {
       const { laneCount, laneW, startX } = getDrumLayout();
       const lane = Math.floor((x - startX) / laneW);
@@ -1823,10 +1831,16 @@
     if (!state.active) return;
     const { x } = pointerCoords(e);
     state.playerX = clamp(x, 34, state.width - 34);
+    if (state.mode.id === 'ankara' && ankaraSim) {
+      ankaraSim.onPointerMove(x);
+    }
   });
 
   window.addEventListener('pointerup', () => {
     state.pointerDown = false;
+    if (state.active && state.mode && state.mode.id === 'ankara' && ankaraSim) {
+      ankaraSim.onPointerUp();
+    }
   });
 
   window.addEventListener('keydown', (e) => {
@@ -1841,6 +1855,16 @@
 
     if (!state.active) return;
     const k = e.key.toLowerCase();
+
+    if (state.mode.id === 'ankara' && ankaraSim) {
+      if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+        e.preventDefault();
+      }
+      if (!e.repeat || ['a', 'd', 'arrowleft', 'arrowright', 'w', 's', 'arrowup', 'arrowdown', ' '].includes(k)) {
+        ankaraSim.setKey(e.key, true);
+      }
+      return;
+    }
 
     if (state.mode.id === 'bateri') {
       const map = { a: 0, s: 1, d: 2, f: 3 };
@@ -1859,6 +1883,10 @@
   });
 
   window.addEventListener('keyup', (e) => {
+    if (state.active && state.mode && state.mode.id === 'ankara' && ankaraSim) {
+      ankaraSim.setKey(e.key, false);
+      return;
+    }
     const k = e.key.toLowerCase();
     if (e.key === 'ArrowLeft' || k === 'a') state.keys.left = false;
     if (e.key === 'ArrowRight' || k === 'd') state.keys.right = false;
